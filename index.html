@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Resize and convert images privately in your browser.">
+<title>Pixel Mini — a little image goes a long way</title>
+<style>
+:root { color-scheme: light; font-family: system-ui, sans-serif; color: #192d29; background: #f4f5ed; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header, main, footer { width: min(1100px, calc(100% - 36px)); margin: auto; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 26px 0; border-bottom: 1px solid #dbe2d6; }
+.brand { font-size: 1.15rem; font-weight: 850; letter-spacing: -.04em; }
+.brand span { display: inline-grid; place-items: center; width: 32px; height: 32px; margin-right: 8px; border-radius: 10px; color: #fff; background: #205c4e; }
+.tag, .eyebrow { color: #477064; font-size: .76rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+.hero { padding: 55px 0 34px; max-width: 710px; }
+h1 { font-size: clamp(2.6rem, 6vw, 4.7rem); line-height: 1.02; letter-spacing: -.065em; margin: 12px 0 18px; }
+.hero p, .muted { color: #5c716a; line-height: 1.55; }
+.hero p { font-size: 1.12rem; max-width: 570px; }
+.grid { display: grid; grid-template-columns: minmax(270px, .8fr) minmax(300px, 1.2fr); gap: 20px; align-items: stretch; }
+.card { background: #fff; border: 1px solid #dfe7dc; border-radius: 22px; padding: 24px; box-shadow: 0 16px 35px #183e2d0a; }
+.card h2 { font-size: 1.18rem; letter-spacing: -.03em; margin: 0 0 8px; }
+.muted { font-size: .9rem; margin: 0 0 22px; }
+label { display: block; font-weight: 700; font-size: .88rem; margin: 20px 0 7px; }
+input[type=file], input[type=number], select { width: 100%; padding: 12px; border: 1px solid #ccd9ce; background: #f9fbf7; border-radius: 10px; color: #192d29; font: inherit; }
+input[type=range] { width: 100%; accent-color: #205c4e; }
+input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid #a4d47e; outline-offset: 2px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+button, .download { border: 0; border-radius: 11px; padding: 13px 18px; font: inherit; font-weight: 750; cursor: pointer; text-decoration: none; display: inline-block; text-align: center; }
+button { background: #205c4e; color: white; width: 100%; margin-top: 20px; }
+button:hover { background: #17483d; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.download { background: #d3ecb7; color: #173c30; }
+.download[hidden], [hidden] { display: none !important; }
+.preview { min-height: 350px; display: grid; place-items: center; overflow: hidden; border: 1px dashed #c5d6c6; border-radius: 15px; background: #f4f8f1; }
+.preview img { display: block; max-width: 100%; max-height: 440px; object-fit: contain; }
+.empty { text-align: center; padding: 30px; color: #688278; }
+.empty strong { display: block; color: #315f50; font-size: 1.1rem; margin-bottom: 6px; }
+.meta { color: #5c716a; font-size: .88rem; margin-top: 16px; min-height: 1.5em; overflow-wrap: anywhere; }
+.result { margin-top: 20px; display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+.result p { margin: 0; color: #315f50; }
+.message { min-height: 1.5em; margin: 12px 0 0; color: #8b3d2d; font-size: .9rem; }
+footer { padding: 38px 0 46px; color: #688278; font-size: .84rem; }
+@media (max-width: 720px) { .grid { grid-template-columns: 1fr; } .hero { padding-top: 42px; } .tag { display: none; } .preview { min-height: 240px; } }
+</style>
+</head>
+<body>
+    <header><div class="brand"><span>P</span> Pixel Mini</div><div class="tag">Made for lighter images</div></header>
+    <main>
+    <section class="hero"><div class="eyebrow">Simple. Private. Free.</div><h1>A little image goes a long way.</h1><p>Resize and convert images in a few clicks. Everything happens on your device—your images never leave your browser.</p></section>
+    <div class="grid">
+    <section class="card" aria-labelledby="settings-title">
+    <h2 id="settings-title">Make it yours</h2><p class="muted">Choose an image, then set your output size and format.</p>
+    <label for="file">1. Choose an image</label><input id="file" type="file" accept="image/png,image/jpeg,image/webp">
+    <div class="row"><div><label for="width">Width (px)</label><input id="width" type="number" min="1" max="8192" disabled></div><div><label for="height">Height (px)</label><input id="height" type="number" min="1" max="8192" disabled></div></div>
+    <label><input id="lock" type="checkbox" checked> Keep aspect ratio</label>
+    <label for="format">2. Choose a format</label><select id="format"><option value="image/jpeg">JPEG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select>
+    <label for="quality">Quality <span id="quality-value">85%</span></label><input id="quality" type="range" min="10" max="100" value="85"><p class="muted">Quality applies to JPEG and WebP. JPEG uses a white background for transparent images.</p>
+    <button id="convert" type="button" disabled>Resize image</button><p id="message" class="message" role="status" aria-live="polite"></p>
+    </section>
+    <section class="card" aria-labelledby="preview-title"><h2 id="preview-title">Your preview</h2><p class="muted">A snapshot of your original image.</p>
+        <div class="preview"><div id="empty" class="empty"><strong>Ready when you are</strong>Choose a JPEG, PNG or WebP to get started.</div><img id="preview" alt="Selected image preview" hidden></div>
+        <div id="meta" class="meta"></div><div class="result"><a id="download" class="download" hidden>Download image</a><p id="result-info" aria-live="polite"></p></div>
+        </section></div>
+        </main><footer>Pixel Mini · Your images stay on your device.</footer>
+        <script>
+        const el = id => document.getElementById(id);
+        let image = null, sourceURL = "", outputURL = "", ratio = 1, sourceName = "", revision = 0;
+        function clearResult() {
+        revision++;
+        if (outputURL) URL.revokeObjectURL(outputURL);
+        outputURL = "";
+        el("download").hidden = true;
+        el("download").removeAttribute("href");
+        el("result-info").textContent = "";
+        }
+        el("file").addEventListener("change", () => {
+            const file = el("file").files[0];
+            clearResult();
+            image = null;
+            if (sourceURL) URL.revokeObjectURL(sourceURL);
+            sourceURL = "";
+            el("preview").hidden = true;
+            el("empty").hidden = false;
+            el("meta").textContent = "";
+            el("message").textContent = "";
+            el("width").disabled = el("height").disabled = el("convert").disabled = true;
+            if (!file) return;
+            if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) { el("message").textContent = "Please choose a JPEG, PNG or WebP image."; return; }
+            sourceName = file.name;
+            sourceURL = URL.createObjectURL(file);
+            const url = sourceURL, candidate = new Image();
+            candidate.onload = function () {
+            if (url !== sourceURL) return;
+            image = candidate;
+            ratio = image.naturalWidth / image.naturalHeight;
+            el("width").value = image.naturalWidth;
+            el("height").value = image.naturalHeight;
+            el("width").disabled = el("height").disabled = el("convert").disabled = false;
+            el("preview").src = url;
+            el("preview").hidden = false;
+            el("empty").hidden = true;
+            el("meta").textContent = file.name + " · " + image.naturalWidth + " × " + image.naturalHeight + " px · " + (file.size / 1024).toFixed(0) + " KB";
+            };
+            candidate.onerror = function () { if (url === sourceURL) { el("message").textContent = "Couldn't open this image. Try another file."; URL.revokeObjectURL(url); sourceURL = ""; } };
+            candidate.src = url;
+
+        });
+        el("width").addEventListener("input", function () { if (image && el("lock").checked && +el("width").value > 0) el("height").value = Math.max(1, Math.round(+el("width").value / ratio)); clearResult(); });
+        el("height").addEventListener("input", function () { if (image && el("lock").checked && +el("height").value > 0) el("width").value = Math.max(1, Math.round(+el("height").value * ratio)); clearResult(); });
+        el("lock").addEventListener("change", function () { if (image && this.checked && +el("width").value > 0) el("height").value = Math.max(1, Math.round(+el("width").value / ratio)); clearResult(); });
+        el("format").addEventListener("change", clearResult);
+        el("quality").addEventListener("input", function () { el("quality-value").textContent = this.value + "%"; clearResult(); });
+        function convertImage() {
+        if (!image) return;
+        const w = Number(el("width").value), h = Number(el("height").value), type = el("format").value;
+        if (!Number.isInteger(w) || !Number.isInteger(h) || w < 1 || h < 1 || w > 8192 || h > 8192 || w * h > 16000000) {
+        el("message").textContent = "Choose whole-number dimensions up to 8192 px and 16 megapixels.";
+        return;
+        }
+        clearResult();
+        el("message").textContent = "";
+        try {
+        const canvas = document.createElement("canvas");
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Canvas unavailable");
+        if (type === "image/jpeg") { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h); }
+        ctx.drawImage(image, 0, 0, w, h);
+        const data = canvas.toDataURL(type, Number(el("quality").value) / 100);
+        if (!data.startsWith("data:" + type + ";")) throw new Error("Format unsupported");
+        const ext = type === "image/jpeg" ? "jpg" : type === "image/png" ? "png" : "webp";
+        el("download").href = data;
+        el("download").download = (sourceName.replace(/\.[^.]+$/, "") || "image") + "-pixel-mini." + ext;
+        el("download").hidden = false;
+        el("result-info").textContent = w + " × " + h + " px · about " + Math.round((data.length - data.indexOf(",") - 1) * 3 / 4 / 1024) + " KB";
+        } catch (error) {
+        el("message").textContent = "Couldn't create this image. Try a smaller size or another format.";
+        }
+        }
+        el("convert").addEventListener("click", convertImage);
+        </script>
+        </body>
+        </html>
